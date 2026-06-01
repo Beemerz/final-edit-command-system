@@ -1,0 +1,200 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum CampaignPhase {
+  SEED_CONTAMINATION
+  PREMISE_PRESSURE
+  TRAILER_COUNTDOWN
+  TRAILER_RELEASE
+  FRAGMENT_EXPLOSION
+  PROOF_PILOT_PUSH
+}
+
+enum Lane {
+  HOOK
+  EVIDENCE_LORE
+  GIDEON
+  HARLAN
+  FAKE_BRAND
+  BTS_PROOF
+  TRAILER_FRAGMENT
+  CONVERSION
+  INTERACTION
+  PHYSICAL_MISSION
+}
+
+enum CardStatus {
+  RAW_SPARK
+  HOOK_CANDIDATE
+  READY_TO_SHOOT
+  MEDIA_REQUESTED
+  EDITING
+  READY_FOR_RELEASE
+  PENDING_APPROVAL
+  APPROVED
+  SCHEDULED
+  RELEASED_TESTING
+  REPURPOSE_WINNER
+  FOLLOW_UP_NEEDED
+  HELD_FOR_LATER
+  REJECTED
+  RETIRED
+}
+
+enum ApprovalMode {
+  AUTO_ELIGIBLE
+  APPROVAL_REQUIRED
+  BLOCKED
+}
+
+enum MediaType {
+  VIDEO
+  PHOTO
+  AUDIO
+  GRAPHIC
+  DOCUMENT
+  OTHER
+}
+
+enum ReleaseMode {
+  DIRECT_API
+  SCHEDULER_HANDOFF
+  EXPORT_PACKAGE
+  MANUAL_REQUIRED
+  HOLD
+}
+
+enum PerformanceClass {
+  DEAD
+  USEFUL
+  SIGNAL
+  BREAKOUT
+  HOLD
+}
+
+model Idea {
+  id                  String        @id @default(cuid())
+  title               String
+  lane                Lane
+  status              CardStatus    @default(RAW_SPARK)
+  phase               CampaignPhase @default(SEED_CONTAMINATION)
+  hook                String
+  caption             String?
+  goal                String
+  viewerEmotion       String?
+  spoilerLevel        Int           @default(0)
+  hookScore           Int           @default(0)
+  rewatchScore        Int           @default(0)
+  identityScore       Int           @default(0)
+  commentScore        Int           @default(0)
+  shareScore          Int           @default(0)
+  productionScore     Int           @default(0)
+  storySafetyScore    Int           @default(100)
+  consumerPullScore   Int           @default(0)
+  platformFitScore    Int           @default(0)
+  approvalMode        ApprovalMode  @default(AUTO_ELIGIBLE)
+  recommendedPlatform String?
+  account             String?
+  requiredAssets      String[]
+  missingAssets       String[]
+  agentNotes          String?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  releasePosts ReleasePost[]
+}
+
+model MediaAsset {
+  id             String    @id @default(cuid())
+  name           String
+  filePath       String
+  mediaType      MediaType
+  lane           Lane?
+  scene          String?
+  character      String?
+  spoilerLevel   Int       @default(0)
+  visualStrength Int       @default(0)
+  audioStrength  Int       @default(0)
+  editStatus     String    @default("RAW")
+  releaseStatus  String    @default("UNUSED")
+  fatigueCount   Int       @default(0)
+  notes          String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+}
+
+model ShotRequest {
+  id          String   @id @default(cuid())
+  title       String
+  priority    String
+  lane        Lane
+  reason      String
+  shots       String[]
+  framing     String?
+  movement    String?
+  props       String[]
+  location    String?
+  actorNeeded String?
+  audioNeeded String?
+  deadline    String?
+  status      String   @default("OPEN")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model ReleasePost {
+  id               String      @id @default(cuid())
+  ideaId           String?
+  idea             Idea?       @relation(fields: [ideaId], references: [id])
+  title            String
+  platform         String
+  account          String
+  caption          String
+  cta              String?
+  scheduledFor     DateTime?
+  releaseMode      ReleaseMode @default(EXPORT_PACKAGE)
+  status           CardStatus  @default(READY_FOR_RELEASE)
+  assetPaths       String[]
+  approvalRequired Boolean     @default(false)
+  safetyChecklist  Json?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  performance Performance?
+}
+
+model Performance {
+  id             String           @id @default(cuid())
+  releasePostId  String           @unique
+  releasePost    ReleasePost      @relation(fields: [releasePostId], references: [id])
+  views          Int              @default(0)
+  likes          Int              @default(0)
+  comments       Int              @default(0)
+  shares         Int              @default(0)
+  saves          Int              @default(0)
+  followsGained  Int              @default(0)
+  profileVisits  Int              @default(0)
+  linkClicks     Int              @default(0)
+  avgWatchTime   Float?
+  completionRate Float?
+  bestComment    String?
+  confusionPoint String?
+  classification PerformanceClass @default(USEFUL)
+  nextAction     String?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+}
+
+model CampaignRule {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     Json
+  notes     String?
+  updatedAt DateTime @updatedAt
+}
